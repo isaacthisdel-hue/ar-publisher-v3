@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AR Publisher</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet" />
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{--bg:#0a0a0f;--surface:#111118;--border:#222230;--accent:#e8ff47;--accent2:#47ffcc;--text:#f0f0f5;--muted:#5a5a72;--error:#ff4757;--mono:'Space Mono',monospace;--display:'Syne',sans-serif}
+    html,body{background:var(--bg);color:var(--text);font-family:var(--display);min-height:100vh}
+    body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(232,255,71,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(232,255,71,.03) 1px,transparent 1px);background-size:40px 40px}
+    .wrapper{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:3rem 1.5rem 6rem}
+    header{display:flex;align-items:flex-end;gap:1.5rem;margin-bottom:3rem}
+    .logo{width:50px;height:50px;background:var(--accent2);display:grid;place-items:center;flex-shrink:0;clip-path:polygon(0 0,100% 0,100% 70%,70% 100%,0 100%)}
+    h1{font-size:clamp(1.8rem,5vw,2.6rem);font-weight:800;letter-spacing:-.03em;line-height:1}
+    h1 span{color:var(--accent2)}
+    .tagline{font-family:var(--mono);font-size:.72rem;color:var(--muted);margin-top:.4rem}
+    /* GitHub banner */
+    #gh-banner{background:var(--surface);border:1px solid var(--border);padding:1.2rem 1.5rem;margin-bottom:1.2rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+    .gh-txt{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+    .gh-txt strong{color:var(--text)}
+    .btn-gh{display:inline-flex;align-items:center;gap:.6rem;background:#fff;color:#000;font-family:var(--mono);font-size:.72rem;font-weight:700;padding:.6rem 1.2rem;border:none;cursor:pointer;text-decoration:none;transition:background .15s;flex-shrink:0}
+    .btn-gh:hover{background:#ddd}
+    .btn-gh svg{width:16px;height:16px;flex-shrink:0}
+    .user-pill{font-family:var(--mono);font-size:.72rem;color:var(--accent2)}
+    .btn-logout{font-family:var(--mono);font-size:.65rem;padding:.3rem .7rem;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;text-decoration:none;transition:all .15s}
+    .btn-logout:hover{border-color:var(--error);color:var(--error)}
+    /* Cards */
+    .card{background:var(--surface);border:1px solid var(--border);padding:1.8rem;margin-bottom:1.2rem}
+    .card-label{font-family:var(--mono);font-size:.62rem;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;margin-bottom:1.2rem;display:flex;align-items:center;gap:.6rem}
+    .card-label::after{content:'';flex:1;height:1px;background:var(--border)}
+    .drop-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+    .dz{border:2px dashed var(--border);padding:2rem 1rem;text-align:center;cursor:pointer;position:relative;transition:border-color .2s,background .2s}
+    .dz.over{border-color:var(--accent2);background:rgba(71,255,204,.04)}
+    .dz.filled{border-color:var(--accent2);border-style:solid}
+    .dz input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+    .dz-icon{font-size:1.8rem;display:block;margin-bottom:.5rem}
+    .dz-lbl{font-family:var(--mono);font-size:.7rem;color:var(--muted)}
+    .dz-name{font-family:var(--mono);font-size:.65rem;color:var(--accent2);margin-top:.4rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 .5rem;min-height:1rem}
+    .fields{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+    .field{display:flex;flex-direction:column;gap:.4rem}
+    .field.full{grid-column:1/-1}
+    label{font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+    input[type=text]{background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:.85rem;padding:.65rem .9rem;outline:none;transition:border-color .2s;width:100%}
+    input:focus{border-color:var(--accent2)}
+    .hint{font-family:var(--mono);font-size:.62rem;color:var(--muted)}
+    /* Toggle */
+    .toggle-row{display:flex;align-items:center;gap:.8rem}
+    .toggle{position:relative;width:40px;height:22px;flex-shrink:0}
+    .toggle input{opacity:0;width:0;height:0}
+    .slider{position:absolute;inset:0;background:var(--border);cursor:pointer;transition:background .2s}
+    .slider::before{content:'';position:absolute;width:16px;height:16px;left:3px;top:3px;background:var(--muted);transition:transform .2s,background .2s}
+    .toggle input:checked+.slider{background:rgba(71,255,204,.2)}
+    .toggle input:checked+.slider::before{transform:translateX(18px);background:var(--accent2)}
+    .toggle-lbl{font-family:var(--mono);font-size:.72rem}
+    .toggle-note{font-family:var(--mono);font-size:.62rem;color:var(--muted);margin-top:.6rem;line-height:1.5}
+    /* Button */
+    .btn-primary{background:var(--accent2);color:#000;font-family:var(--display);font-weight:800;font-size:.9rem;letter-spacing:.04em;border:none;padding:.85rem 2rem;cursor:pointer;text-transform:uppercase;transition:background .15s,transform .1s;width:100%;margin-top:.5rem}
+    .btn-primary:hover:not(:disabled){background:#2ee8b5}
+    .btn-primary:active:not(:disabled){transform:scale(.99)}
+    .btn-primary:disabled{opacity:.35;cursor:not-allowed}
+    /* Loading */
+    #loading{display:none;text-align:center;padding:1.5rem}
+    .spinner{width:28px;height:28px;border:2px solid var(--border);border-top-color:var(--accent2);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 1rem}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .loading-txt{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+    /* Result */
+    #result-sec{display:none}
+    .result-box{background:var(--bg);border:1px solid var(--accent2);padding:1.4rem 1.6rem}
+    .result-title{font-weight:800;font-size:1rem;margin-bottom:1rem;color:var(--accent2)}
+    .result-row{display:flex;align-items:center;gap:.8rem;margin-bottom:.7rem;flex-wrap:wrap}
+    .result-row label{margin:0;flex-shrink:0;min-width:45px}
+    .result-url{font-family:var(--mono);font-size:.7rem;color:var(--text);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .btn-copy{font-family:var(--mono);font-size:.65rem;padding:.3rem .7rem;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all .15s;flex-shrink:0}
+    .btn-copy:hover{border-color:var(--accent2);color:var(--accent2)}
+    .btn-dl{font-family:var(--mono);font-size:.68rem;padding:.45rem 1rem;border:1px solid var(--accent);color:var(--accent);background:transparent;text-decoration:none;display:inline-block;transition:all .15s}
+    .btn-dl:hover{background:var(--accent);color:#000}
+    .pages-note{font-family:var(--mono);font-size:.62rem;color:var(--muted);margin-top:.8rem;line-height:1.7}
+    #reset-btn{display:none;background:none;border:1px solid var(--border);color:var(--muted);font-family:var(--mono);font-size:.68rem;padding:.5rem 1.2rem;cursor:pointer;margin-top:1rem;transition:all .15s}
+    #reset-btn:hover{border-color:var(--text);color:var(--text)}
+    #toast{position:fixed;bottom:2rem;right:2rem;background:var(--surface);border:1px solid var(--border);font-family:var(--mono);font-size:.72rem;padding:.7rem 1.1rem;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none;z-index:999}
+    #toast.show{opacity:1;transform:none}
+    #toast.ok{border-color:var(--accent2);color:var(--accent2)}
+    #toast.err{border-color:var(--error);color:var(--error)}
+    @media(max-width:560px){.drop-row,.fields{grid-template-columns:1fr}.field.full{grid-column:1}}
+  </style>
+</head>
+<body>
+<div class="wrapper">
+  <header>
+    <div class="logo">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+        <path d="M12 2L2 7l10 5 10-5-10-5z" fill="#000"/>
+        <path d="M2 17l10 5 10-5M2 12l10 5 10-5" stroke="#000" stroke-width="2" fill="none"/>
+      </svg>
+    </div>
+    <div>
+      <h1>AR <span>Publisher</span></h1>
+      <p class="tagline">// drop models → generate page → live GitHub link</p>
+    </div>
+  </header>
+
+  <!-- GitHub banner -->
+  <div id="gh-banner">
+    <div class="gh-txt" id="gh-txt"><strong>Connect GitHub</strong> to auto-publish and get a live link</div>
+    <a class="btn-gh" href="/auth/login" id="gh-login-btn">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      Login with GitHub
+    </a>
+  </div>
+
+  <!-- 01 Upload -->
+  <div class="card">
+    <div class="card-label">01 — Upload Your Models</div>
+    <div class="drop-row">
+      <div class="dz" id="dz-glb">
+        <input type="file" id="fi-glb" accept=".glb" />
+        <span class="dz-icon">📦</span>
+        <div class="dz-lbl">Drop .GLB file</div>
+        <div class="dz-name" id="glb-name">no file selected</div>
+      </div>
+      <div class="dz" id="dz-usdz">
+        <input type="file" id="fi-usdz" accept=".usdz" />
+        <span class="dz-icon">🍎</span>
+        <div class="dz-lbl">Drop .USDZ file</div>
+        <div class="dz-name" id="usdz-name">no file selected</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 02 Customize -->
+  <div class="card">
+    <div class="card-label">02 — Customize Page</div>
+    <div class="fields">
+      <div class="field">
+        <label for="f-slug">Model name</label>
+        <input type="text" id="f-slug" placeholder="e.g. burger" />
+        <div class="hint">lowercase, no spaces</div>
+      </div>
+      <div class="field">
+        <label for="f-brand">Brand on button</label>
+        <input type="text" id="f-brand" placeholder="e.g. NOBU" />
+      </div>
+      <div class="field full">
+        <label for="f-label">Top label</label>
+        <input type="text" id="f-label" value="On the menu" />
+      </div>
+    </div>
+  </div>
+
+  <!-- 03 Publish -->
+  <div class="card">
+    <div class="card-label">03 — Publish Options</div>
+    <div class="toggle-row">
+      <label class="toggle"><input type="checkbox" id="gh-toggle" /><span class="slider"></span></label>
+      <span class="toggle-lbl">Auto-publish to GitHub Pages</span>
+    </div>
+    <div class="toggle-note" id="toggle-note"></div>
+  </div>
+
+  <!-- 04 Build -->
+  <div class="card">
+    <div class="card-label">04 — Build</div>
+    <button class="btn-primary" id="build-btn" disabled>Generate AR Site →</button>
+  </div>
+
+  <!-- Loading -->
+  <div class="card" id="loading">
+    <div class="spinner"></div>
+    <div class="loading-txt" id="loading-txt">Building…</div>
+  </div>
+
+  <!-- Result -->
+  <div class="card" id="result-sec">
+    <div class="result-box">
+      <div class="result-title">✓ AR Site Ready</div>
+      <div class="result-row">
+        <label>ZIP</label>
+        <a class="btn-dl" id="dl-link" href="#" download>↓ Download ZIP</a>
+      </div>
+      <div id="gh-result" style="display:none">
+        <div class="result-row">
+          <label>REPO</label>
+          <span class="result-url" id="repo-url"></span>
+          <button class="btn-copy" data-t="repo-url">Copy</button>
+        </div>
+        <div class="result-row">
+          <label>LIVE</label>
+          <span class="result-url" id="pages-url"></span>
+          <button class="btn-copy" data-t="pages-url">Copy</button>
+        </div>
+        <div class="pages-note">⏱ GitHub Pages takes 1–3 min to go live after publishing.</div>
+      </div>
+    </div>
+  </div>
+
+  <button id="reset-btn">↺ &nbsp;Build another</button>
+</div>
+<div id="toast"></div>
+
+<script>
+  let glbFile=null,usdzFile=null,loggedIn=false;
+  const $=id=>document.getElementById(id);
+
+  // Check login
+  fetch('/api/me').then(r=>r.json()).then(d=>{
+    loggedIn=d.loggedIn;
+    if(d.loggedIn){
+      $('gh-banner').innerHTML=`<div class="user-pill">✓ Connected as <strong>@${d.username}</strong></div><a class="btn-logout" href="/auth/logout">Logout</a>`;
+    }
+    updateNote();updateBtn();
+  });
+
+  // URL error
+  const err=new URLSearchParams(location.search).get('error');
+  if(err) toast(decodeURIComponent(err),'err');
+
+  // Drop zones
+  function setupDrop(dzId,inpId,nameId,ext,cb){
+    const dz=$(dzId),inp=$(inpId),nm=$(nameId);
+    dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});
+    dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+    dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');const f=[...e.dataTransfer.files].find(f=>f.name.toLowerCase().endsWith(ext));f?set(f):toast(`Drop a ${ext} file`,'err')});
+    inp.addEventListener('change',()=>{if(inp.files[0])set(inp.files[0]);inp.value=''});
+    function set(f){cb(f);nm.textContent=f.name;dz.classList.add('filled');updateBtn()}
+  }
+  setupDrop('dz-glb','fi-glb','glb-name','.glb',f=>glbFile=f);
+  setupDrop('dz-usdz','fi-usdz','usdz-name','.usdz',f=>usdzFile=f);
+
+  $('f-slug').addEventListener('input',()=>{$('f-slug').value=$('f-slug').value.toLowerCase().replace(/[^a-z0-9\-]/g,'-');updateBtn()});
+  ['f-brand','f-label'].forEach(id=>$(id).addEventListener('input',updateBtn));
+  $('gh-toggle').addEventListener('change',()=>{updateNote();updateBtn()});
+
+  function updateNote(){
+    const on=$('gh-toggle').checked,n=$('toggle-note');
+    if(on&&!loggedIn){n.innerHTML='⚠ <a href="/auth/login" style="color:var(--accent2)">Login with GitHub</a> first to use this.'}
+    else if(on&&loggedIn){n.textContent='✓ Creates a new public repo + enables GitHub Pages.';n.style.color='var(--accent2)'}
+    else{n.textContent=''}
+  }
+
+  function updateBtn(){
+    const on=$('gh-toggle').checked;
+    $('build-btn').disabled=!(glbFile&&usdzFile&&$('f-slug').value.trim()&&(!on||loggedIn));
+  }
+
+  $('build-btn').addEventListener('click',async()=>{
+    const slug=$('f-slug').value.trim(),brand=$('f-brand').value.trim()||'VIEW',label=$('f-label').value.trim()||'On the menu',ghOn=$('gh-toggle').checked;
+    $('build-btn').disabled=true;$('result-sec').style.display='none';$('loading').style.display='block';
+    $('loading-txt').textContent=ghOn?'Building & publishing to GitHub…':'Building AR site…';
+    const fd=new FormData();
+    fd.append('glb',glbFile);fd.append('usdz',usdzFile);fd.append('slug',slug);fd.append('brand',brand);fd.append('label',label);fd.append('push',ghOn?'true':'false');
+    try{
+      const res=await fetch('/api/build',{method:'POST',body:fd});
+      const data=await res.json();
+      if(!res.ok)throw new Error(data.error||'Build failed');
+      $('loading').style.display='none';$('result-sec').style.display='block';
+      $('dl-link').href=data.zipPath;$('dl-link').download=data.zipName;
+      if(data.github){
+        $('repo-url').textContent=`https://github.com/${data.github.owner}/${data.github.repoName}`;
+        $('pages-url').textContent=data.github.url;
+        $('gh-result').style.display='block';
+      } else {$('gh-result').style.display='none'}
+      $('reset-btn').style.display='inline-block';
+      toast('AR site ready!','ok');
+    }catch(err){$('loading').style.display='none';$('build-btn').disabled=false;toast(err.message,'err')}
+  });
+
+  document.querySelectorAll('.btn-copy').forEach(b=>b.addEventListener('click',()=>{
+    navigator.clipboard.writeText($(b.dataset.t)?.textContent||'').then(()=>toast('Copied!','ok'));
+  }));
+
+  $('reset-btn').addEventListener('click',()=>{
+    glbFile=usdzFile=null;
+    ['dz-glb','dz-usdz'].forEach(id=>$(id).classList.remove('filled','over'));
+    $('glb-name').textContent='no file selected';$('usdz-name').textContent='no file selected';
+    $('f-slug').value='';$('f-brand').value='';$('f-label').value='On the menu';
+    $('gh-toggle').checked=false;$('result-sec').style.display='none';$('reset-btn').style.display='none';
+    updateNote();updateBtn();
+  });
+
+  let tt;
+  function toast(msg,type='ok'){const t=$('toast');t.textContent=msg;t.className=`show ${type}`;clearTimeout(tt);tt=setTimeout(()=>t.className='',3500)}
+</script>
+</body>
+</html>
